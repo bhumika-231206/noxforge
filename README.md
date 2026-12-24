@@ -1,5 +1,10 @@
 ![NoxForge — Which settings work on your machine?](banner.svg)
 
+**[Roadmap](ROADMAP.md) · [Model atlas](MODELS.md) · [Engine support](SUPPORT.md) · [Hardware reports](BENCHMARKS.md)**
+
+> **CLI preview** — Ollama plus local v1 presets for llama.cpp, LM Studio and vLLM. Protocol tests use simulated servers. Real hardware reports welcome.
+
+
 <p align="center"><b>Local chat · Hardware benchmarks · Community experiments</b></p>
 <p align="center"><a href="README.fr.md">Français</a> · <a href="#quick-start">Quick start</a> · <a href="BENCHMARKS.md">Test protocol</a> · <a href="CONTRIBUTING.md">Get involved</a> · <a href="LICENSE">Apache 2.0</a></p>
 
@@ -9,13 +14,25 @@ A laptop running on four CPU threads might beat the same laptop running on eight
 
 **Early CLI preview** · Python 3.10+ · No pip dependencies · No account or automatic uploads
 
+## Choose your engine
+
+| Engine | List available IDs | Text chat + file | Thread benchmark |
+|---|---|---|---|
+| Ollama | `python noxforge.py models` | Yes | Yes |
+| llama.cpp | `python noxforge.py models --engine llama.cpp` | v1 | Planned |
+| LM Studio | `python noxforge.py models --engine lmstudio` | v1 | No |
+| vLLM | `python noxforge.py models --engine vllm` | v1 | No |
+
+Use the same engine flag for chat. [Commands and troubleshooting](SUPPORT.md). The offline catalog lists candidates, independently of what your server can load.
+
 ## Quick start
 
-Start [Ollama](https://ollama.com/) with an installed local text model. The client expects its API on 127.0.0.1 port 11434. Use Python 3 as `python3` on Linux or `py` on Windows if needed.
+For this example start [Ollama](https://ollama.com/) with an installed local text model. The client expects its API on 127.0.0.1 port 11434. Use Python 3 as `python3` on Linux or `py` on Windows if needed.
 
 ```sh
 git clone https://github.com/rafael12g/noxforge.git
 cd noxforge
+python noxforge.py catalog vision
 python noxforge.py models
 ```
 
@@ -45,11 +62,13 @@ The fastest requested setting is reported for this run only. GPU offload and run
 
 | Stage | Scope |
 | --- | --- |
-| Available now | Terminal chat, installed model selection, text attachments, thread sweep and JSON export |
-| Next | llama.cpp adapter, first-token latency, explicit GPU offload and memory reporting |
+| Available now | Four server presets, offline model atlas, text attachments and Ollama thread sweeps |
+| Next | Real engine validation, llama-bench import, first-token latency and memory reporting |
 | Desktop | Portable SSD library, model picker, streaming chat, PDF and image support |
 | Community | Opt-in hardware profiles, reproducible comparisons, offline documentation search |
 | Research | Model routing and multi-machine workloads |
+
+[Full milestones and acceptance criteria](ROADMAP.md)
 
 Priorities follow reproducible user reports. All planned features are intended to be free. Models and third-party runtimes retain their own licenses.
 

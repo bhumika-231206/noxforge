@@ -10,3 +10,7 @@ The workload asks for a list of network protocols. Each request starts a new con
 Thread counts are requests. The backend may ignore them, especially on GPU. Record CPU, RAM, GPU, VRAM, quantization, backend and observed offload manually. Mark unknown details explicitly.
 
 Inspect JSON before sharing. It includes a model name and digest, OS family, architecture and logical CPU count. Remove private identifiers. Open a hardware report with the two median tables and note any redactions. Never upload weights, personal logs or conversations.
+
+## Scope
+
+Only the native Ollama profile implements Protocol 1. The v1 chat API does not expose equivalent thread controls or generation counters here. Do not mix wall-time estimates with native evaluation rates. See [hardware targets](SUPPORT.md) and [upcoming measurements](ROADMAP.md).

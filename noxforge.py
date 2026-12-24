@@ -9,21 +9,26 @@ import time
 from pathlib import Path
 
 PORT = 11434
+SERVERS = {"llama.cpp": 8080, "lmstudio": 1234, "vllm": 8000}
 PROMPT = "List 50 common network protocols and briefly explain each one."
 
 
 def api(path, body=None):
-    conn = http.client.HTTPConnection("127.0.0.1", PORT, timeout=300)
+    return request(PORT, "/api/" + path, body)
+
+
+def request(port, path, body=None):
+    conn = http.client.HTTPConnection("127.0.0.1", port, timeout=300)
     try:
-        conn.request("GET" if body is None else "POST", "/api/" + path,
+        conn.request("GET" if body is None else "POST", path,
                      None if body is None else json.dumps(body),
                      {"Content-Type": "application/json"})
         response = conn.getresponse()
         if response.status != 200:
-            raise ValueError(f"Ollama HTTP {response.status} on {path}")
+            raise ValueError(f"Local server HTTP {response.status} on {path}")
         result = json.load(response)
         if "error" in result:
-            raise ValueError("Ollama rejected the request")
+            raise ValueError("Local server rejected the request")
         return result
     finally:
         conn.close()
@@ -61,7 +66,30 @@ def ask(name, history, message, options):
     return reply
 
 
-def chat(name, file):
+def v1_models(port):
+    rows = request(port, "/v1/models")["data"]
+    return [row["id"] for row in rows if isinstance(row["id"], str)
+            and row["id"].isprintable() and "cloud" not in row["id"].lower()]
+
+
+def v1_answer(port, name, history, message):
+    payload = {"model": name, "stream": False,
+               "messages": history + [{"role": "user", "content": message}]}
+    result = request(port, "/v1/chat/completions", payload)
+    content = result["choices"][0]["message"]["content"]
+    if not isinstance(content, str) or not content.strip():
+        raise ValueError("The server returned no text.")
+    return content
+
+
+def catalog(query):
+    rows = Path(__file__).with_name("MODELS.md").read_text(encoding="utf-8").splitlines()
+    matches = [line for line in rows if line.startswith("| ") and query.casefold() in line.casefold()]
+    print("Planning catalog only. Run models to list installed IDs.")
+    print("\n".join(matches) or "No match.")
+
+
+def chat(name, file, port=None):
     history = []
     prefix = "Document:\n" + attach(file) + "\nQuestion:\n" if file else ""
     print("New session. /quit to leave.")
@@ -72,7 +100,10 @@ def chat(name, file):
         if not line:
             continue
         message = prefix + line
-        answer = ask(name, history, message, {})["message"]["content"]
+        if port is None:
+            answer = ask(name, history, message, {})["message"]["content"]
+        else:
+            answer = v1_answer(port, name, history, message)
         print(name, "›", "".join(c for c in answer if c.isprintable() or c in "\n\t"))
         history.extend([{"role": "user", "content": message},
                         {"role": "assistant", "content": answer}])
@@ -110,16 +141,36 @@ def bench(name, threads, runs):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="cmd", required=True)
-    sub.add_parser("models")
+    sub.add_parser("catalog").add_argument("query", nargs="?", default="")
+    listing = sub.add_parser("models")
     c = sub.add_parser("chat")
     c.add_argument("model")
     c.add_argument("--file", type=Path)
+    for command in (listing, c):
+        command.add_argument("--engine", choices=["ollama", *SERVERS], default="ollama")
+        command.add_argument("--port", type=int, help="Override the local v1 server port")
     b = sub.add_parser("bench")
     b.add_argument("model")
     b.add_argument("--threads", nargs="+", type=int, default=[2, 4])
     b.add_argument("--runs", type=int, default=3)
     b.add_argument("--out", type=Path)
     args = parser.parse_args()
+    if args.cmd == "catalog":
+        return catalog(args.query)
+    if args.cmd in ("models", "chat"):
+        if args.engine != "ollama":
+            port = args.port if args.port is not None else SERVERS[args.engine]
+            if not 1 <= port <= 65535:
+                parser.error("Expected port 1–65535")
+            names = v1_models(port)
+            if args.cmd == "models":
+                print("\n".join(names) or "No models returned.")
+                return
+            if args.model not in names:
+                raise ValueError("Select an exact ID from models with the same engine.")
+            return chat(args.model, args.file, port)
+        if args.port is not None:
+            parser.error("--port requires a v1 engine")
     if args.cmd == "models":
         print("\n".join(models()) or "No local models found.")
         return
@@ -139,6 +190,6 @@ if __name__ == "__main__":
     except (KeyboardInterrupt, EOFError):
         print()
     except ConnectionRefusedError:
-        raise SystemExit("Start Ollama on 127.0.0.1:11434 first.")
-    except (OSError, ValueError, KeyError, http.client.HTTPException) as exc:
+        raise SystemExit("Start the selected local server and check its port.")
+    except (OSError, ValueError, KeyError, IndexError, TypeError, http.client.HTTPException) as exc:
         raise SystemExit(f"NoxForge: {exc}")

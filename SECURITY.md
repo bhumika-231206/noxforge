@@ -5,3 +5,7 @@ The current main branch is an experimental preview. Report sensitive issues priv
 Use a trusted local runtime. The CLI uses a fixed loopback connection without HTTP redirects and rejects known remote model markers. This cannot enforce the runtime's network policy. For offline use, disconnect the network after installing your model and verify the full workflow. Treat model responses as untrusted text. Never execute suggested commands blindly.
 
 No automatic report upload or chat storage is implemented in the client. Terminal history, runtime logs and exported reports can persist. Do not share secrets.
+
+## Local v1 profiles
+
+Only use loopback ports owned by a trusted server. The v1 adapter filters cloud-labelled model IDs but cannot detect aliases, proxies or remote inference. Ollama metadata checks apply only to the native profile. Model discovery sends no file. Starting chat submits the selected document with the first question and resends history on later turns.

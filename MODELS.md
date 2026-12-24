@@ -1,0 +1,63 @@
+# Model atlas · Catalogue des IA
+
+**Planning inventory, not a compatibility certificate.** Search locally with `python noxforge.py catalog vision`. Use `models` with the chosen engine for actual IDs. Nothing is downloaded or bundled. Each name denotes a family or candidate, not an install command. The inventory is open-ended.
+
+**FR** — T = texte à essayer avec un serveur compatible. V = images à venir. R = recherche documentaire prévue. S = moteur spécialisé à intégrer. E = piste expérimentale. Aucun modèle réel n’a encore été validé dans la CI. Les familles peuvent inclure plusieurs variantes et licences.
+
+## 01 / Chat, code and reasoning
+
+T means the text protocol exists. A server must actually load an instruction-tuned checkpoint with a suitable chat template. Size bands are selection targets, not memory guarantees.
+
+| Group | Candidates | First experiment |
+|---|---|---|
+| T · Tiny / léger | SmolLM2, SmolLM3, LFM2, TinyLlama, Qwen2.5 0.5B | CPU baseline, short French replies |
+| T · Laptop | Qwen3 4B, Qwen3 8B, Gemma 3 4B, Llama 3.2 3B, Phi-4-mini | Compare 2K and 4K contexts manually |
+| T · General | Mistral 7B Instruct, Mistral Nemo, Ministral, Gemma 3 12B, Llama 3.1 8B | Summarize the same French document |
+| T · 27–32B central assistant | Qwen3.5-27B, Gemma 3 27B, Qwen3 32B, Mistral Small 3.1 24B (alternative) | Text first, measure memory before vision |
+| T · Coding | Qwen2.5-Coder, Qwen3-Coder 30B-A3B, Devstral, DeepSeek-Coder-V2, StarCoder2 Instruct, Codestral | Review a small diff without executing it |
+| T · Reasoning | DeepSeek-R1 Distill, QwQ-32B, Phi-4-reasoning, gpt-oss-20b | Check answers against fixed reference problems |
+| T · Math | Qwen2.5-Math, DeepSeekMath, Mathstral | Compare exact answers and explanation length |
+| T · Large server | gpt-oss-120b, DeepSeek-V3, DeepSeek-R1, Kimi K2, GLM-4.5, Mixtral | Verify weights fit the host before loading |
+| T · Community fine-tunes | Dolphin, OpenHermes, Nous Hermes, community abliterated variants | Record parent, revision, license and evaluation differences |
+| S · Translation | NLLB-200, MarianMT, MADLAD-400 | Parallel French and English reference set |
+
+## 02 / Documents, search and vision
+
+| Group | Candidates | Needed before integration |
+|---|---|---|
+| V · Vision chat | Qwen3.5-27B, Qwen2.5-VL, Qwen3-VL, Gemma 3 27B, LLaVA, MiniCPM-V, Pixtral | Image payloads, size limits, visual encoder and test chart |
+| V · Video understanding | Qwen2.5-VL, Video-LLaVA, InternVL | Frame selection and timestamp citations |
+| R · OCR / PDF | PaddleOCR, Tesseract, GOT-OCR, Docling | Page references, scans and layout fixtures |
+| R · Embeddings | BGE-M3, multilingual-e5, Nomic Embed, Qwen3-Embedding | Local index with model revision and dimension |
+| R · Reranking | BGE-reranker-v2-m3, Qwen3-Reranker | Evaluate top-five retrieval on a bilingual corpus |
+| S · Object detection | YOLO, RT-DETR, Grounding DINO | Labels and bounding boxes |
+| S · Segmentation / depth | SAM 2, Depth Anything V2 | Mask and depth-map export |
+
+## 03 / Creative tools and specialist workloads
+
+| Group | Candidates | Needed before integration |
+|---|---|---|
+| S · Image generation | FLUX.1 Schnell, SDXL, Stable Diffusion 3.5, Qwen-Image | Separate image worker, seed and output directory |
+| S · Image editing | Qwen-Image-Edit, ControlNet, InstructPix2Pix | Local input selection and previews |
+| S · Restoration | Real-ESRGAN, GFPGAN, RIFE | Frame pipeline and storage limits |
+| S · Video generation | Wan 2.2, LTX-Video, HunyuanVideo, CogVideoX | Queue, cancellation and scratch-space checks |
+| S · Speech recognition | Whisper large-v3-turbo, faster-whisper, whisper.cpp | Timestamped transcription and language choice |
+| S · Voice | Kokoro, Piper, F5-TTS | Voice rights, playback and WAV export |
+| S · Audio cleanup | Demucs, DeepFilterNet | Per-track outputs and sample-rate tests |
+| S · Music | ACE-Step, MusicGen | Separate audio adapter and licensing review |
+| S · 3D | TRELLIS, Hunyuan3D, TripoSR | Mesh export and resource limits |
+| E · Forecasting | Chronos, TimesFM, Moirai | Time-ordered evaluation and baseline |
+| E · Tables / anomalies | TabPFN, Isolation Forest | CSV schema and held-out examples |
+| E · Robotics | LeRobot, SmolVLA | Simulation-only evaluation |
+| E · Scientific literature | SciBERT, SPECTER2 | Article retrieval and citations |
+
+## How a candidate becomes verified
+
+1. Link the original model card, exact revision, license and quantized artifact. Document any separate projector. Check redistribution independently.
+2. Record engine build, backend, OS, CPU, GPU, RAM, VRAM and context. Report file bytes separately from peak memory.
+3. Reproduce a relevant task locally and share a redacted report. A successful text reply does not verify vision, speed or benchmark controls.
+4. Link evidence in a pull request. Keep failures visible. Only mark the exact tested combination verified.
+
+Earlier informal labels such as DeepSeek 4.1 Flash, Mistral 5 Nano, GLM-5.3 Flash, Qwen4 and Kimi K3.1 Pro need an exact upstream identifier and artifact before inclusion in a download plan. No SSD total is guaranteed.
+
+Discovery links: [Qwen](https://huggingface.co/Qwen) · [Gemma](https://huggingface.co/google) · [DeepSeek](https://huggingface.co/deepseek-ai) · [Mistral](https://huggingface.co/mistralai) · [GGML](https://github.com/ggml-org) · [Model search](https://huggingface.co/models)

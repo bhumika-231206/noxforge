@@ -17,6 +17,8 @@ class Runtime(BaseHTTPRequestHandler):
         data = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}")
         self.server.calls.append(data)
         results = {
+            "/v1/models": {"data": [{"id": "test/model"}, {"id": "x-cloud"}]},
+            "/v1/chat/completions": {"choices": [{"message": {"content": "local"}}]},
             "/api/tags": {"models": [{"name": "tiny", "digest": "mock"}]},
             "/api/version": {"version": "fixture"},
             "/api/show": {},
@@ -79,3 +81,31 @@ class Tests(unittest.TestCase):
             path.write_bytes(b"x" * 16385)
             with self.assertRaises(ValueError):
                 nx.attach(path)
+
+    def test_v1_list(self):
+        self.assertEqual(nx.v1_models(nx.PORT), ["test/model"])
+
+    def test_v1_conversation(self):
+        for engine in nx.SERVERS:
+            with self.subTest(engine=engine), patch("sys.argv", [
+                "noxforge", "chat", "test/model", "--engine", engine,
+                "--port", str(nx.PORT), "--file", "README.md"
+            ]), patch("builtins.input", side_effect=["a", "b", "/quit"]):
+                nx.main()
+                turns = self.calls[-1]["messages"]
+                self.assertIn("NoxForge", turns[0]["content"])
+                self.assertEqual(turns[1]["content"], "local")
+                self.assertEqual(turns[2]["content"], "b")
+
+    def test_v1_unknown(self):
+        with patch("sys.argv", ["noxforge", "chat", "missing", "--engine",
+                                "lmstudio", "--port", str(nx.PORT)]):
+            with self.assertRaises(ValueError):
+                nx.main()
+        self.assertEqual(self.calls, [{}])
+
+    def test_catalog_offline(self):
+        with patch("builtins.print") as output:
+            nx.catalog("qwen")
+            self.assertIn("Qwen", output.call_args.args[0])
+        self.assertFalse(self.calls)
