@@ -55,3 +55,16 @@ These are experiments, not measured results. CPU and GPU settings are controlled
 Future adapters under review include MLX, ONNX Runtime, OpenVINO, Transformers, ComfyUI and whisper.cpp. Colibri, Magnitude and Extensa need authoritative project links, API contracts and license checks first.
 
 [Report a bug or hardware result](https://github.com/rafael12g/noxforge/issues/new/choose) · [Private concerns](SECURITY.md)
+
+## Offline commands / Sans serveur
+
+| Command | If it fails / En cas d’erreur |
+|---|---|
+| `python noxforge.py demo` | Keep both example JSON files alongside the checkout in examples/. Vérifie que le dossier examples est présent. |
+| `python noxforge.py summary run.json` | Select a Protocol 1 file from bench. Utilise le fichier JSON original. |
+| `python noxforge.py compare forward.json reverse.json` | Match versions, settings and sample counts. Inverse exactement l’ordre des threads au second passage. |
+| `python noxforge.py catalog vision` | Keep MODELS.md next to the script. Les résultats décrivent les modèles envisagés. |
+
+A comparison marked **inconclusive** is a valid result. Repeat with stable power and cooling, then report both outcomes. Un classement instable mérite aussi un retour.
+
+For help, [open an issue](https://github.com/rafael12g/noxforge/issues/new/choose) with your OS, Python version, exact command and sanitized error. Questions in French are welcome. [Bench protocol](BENCHMARKS.md) · [Roadmap](ROADMAP.md)

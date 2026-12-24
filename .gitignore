@@ -6,3 +6,5 @@ __pycache__/
 *.safetensors
 *.json
 .DS_Store
+!examples/forward.json
+!examples/reverse.json

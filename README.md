@@ -1,79 +1,89 @@
 ![NoxForge — Which settings work on your machine?](banner.svg)
 
-**[Roadmap](ROADMAP.md) · [Model atlas](MODELS.md) · [Engine support](SUPPORT.md) · [Hardware reports](BENCHMARKS.md)**
+<p align="center">
+  <a href="https://github.com/rafael12g/noxforge/actions/workflows/tests.yml"><img alt="CLI tests" src="https://github.com/rafael12g/noxforge/actions/workflows/tests.yml/badge.svg?branch=main"></a>
+  <a href="LICENSE"><img alt="Apache 2.0" src="https://img.shields.io/badge/license-Apache%202.0-9dffe2?style=flat-square"></a>
+  <img alt="Python 3.10+" src="https://img.shields.io/badge/Python-3.10%2B-b6adff?style=flat-square">
+</p>
 
-> **CLI preview** — Ollama plus local v1 presets for llama.cpp, LM Studio and vLLM. Protocol tests use simulated servers. Real hardware reports welcome.
+<p align="center">
+  <b><a href="README.fr.md">Français</a> · <a href="ROADMAP.md">Roadmap</a> · <a href="MODELS.md">Model atlas</a> · <a href="SUPPORT.md">Engine support</a> · <a href="CONTRIBUTING.md">Contribute</a></b>
+</p>
 
+# Are eight threads actually faster than four?
 
-<p align="center"><b>Local chat · Hardware benchmarks · Community experiments</b></p>
-<p align="center"><a href="README.fr.md">Français</a> · <a href="#quick-start">Quick start</a> · <a href="BENCHMARKS.md">Test protocol</a> · <a href="CONTRIBUTING.md">Get involved</a> · <a href="LICENSE">Apache 2.0</a></p>
+NoxForge is a free Python CLI for local AI. Run a model with several thread counts, reverse the order and find out whether the same setting still leads. Turn the result into a Markdown table you can share without publishing your raw report.
 
-# How many threads does your model need?
+**CLI preview** · Standard library only · No account · No automatic uploads
 
-A laptop running on four CPU threads might beat the same laptop running on eight. NoxForge lets you try both, see the median generation speed and keep the raw measurements. Then use the same local model to ask questions about a file.
+## Try it without a model
 
-**Early CLI preview** · Python 3.10+ · No pip dependencies · No account or automatic uploads
-
-## Choose your engine
-
-| Engine | List available IDs | Text chat + file | Thread benchmark |
-|---|---|---|---|
-| Ollama | `python noxforge.py models` | Yes | Yes |
-| llama.cpp | `python noxforge.py models --engine llama.cpp` | v1 | Planned |
-| LM Studio | `python noxforge.py models --engine lmstudio` | v1 | No |
-| vLLM | `python noxforge.py models --engine vllm` | v1 | No |
-
-Use the same engine flag for chat. [Commands and troubleshooting](SUPPORT.md). The offline catalog lists candidates, independently of what your server can load.
-
-## Quick start
-
-For this example start [Ollama](https://ollama.com/) with an installed local text model. The client expects its API on 127.0.0.1 port 11434. Use Python 3 as `python3` on Linux or `py` on Windows if needed.
+With Git and Python 3.10 or later, run the following. Substitute `py` on Windows or `python3` on Linux and macOS if needed.
 
 ```sh
 git clone https://github.com/rafael12g/noxforge.git
 cd noxforge
-python noxforge.py catalog vision
-python noxforge.py models
+python noxforge.py demo
 ```
 
-Replace `qwen2.5:3b` below with an exact name from the list. Each command runs independently. Leave chat with `/quit`.
+**Synthetic example** · Three samples per setting and pass. Values are median generated tokens per second.
+
+| Threads | Forward | Reverse | Change |
+| ---: | ---: | ---: | ---: |
+| 2 | 10.00 | 9.00 | -10.0% |
+| 4 | 16.00 | 15.00 | -6.2% |
+| 8 | 13.00 | 12.00 | -7.7% |
+
+In this example every setting slowed down on the second pass. Four threads still led both times. If the leader changes or its sample range overlaps a rival's in either pass, NoxForge calls the comparison **inconclusive**. [Inspect the two inputs](examples) · [Read the method](BENCHMARKS.md)
+
+## Run it on your machine
+
+Start [Ollama](https://ollama.com/) with a local text model. Run `python noxforge.py models` first. Replace `MODEL_ID` with an exact name from the list. Choose thread counts suitable for your CPU and keep the machine on the same power profile.
 
 ```sh
-python noxforge.py chat qwen2.5:3b
-python noxforge.py chat qwen2.5:3b --file README.md
-python noxforge.py bench qwen2.5:3b --threads 2 4 6 8 --runs 3 --out run.json
+python noxforge.py bench MODEL_ID --threads 2 4 8 --runs 5 --out forward.json
+python noxforge.py bench MODEL_ID --threads 8 4 2 --runs 5 --out reverse.json
+python noxforge.py compare forward.json reverse.json
 ```
 
-**Try this first** — Attach the README and ask “Which features can I run today?” The chat keeps turns in memory until you quit. One UTF-8 file up to 16 KiB can accompany the first message. Long inputs may exceed the model context.
+Only have one report? Run `python noxforge.py summary forward.json`. Both report commands work offline. The benchmark requests thread counts, and the engine may ignore them. No permanent settings change.
 
-## Help us test everyday hardware
+**[Join the first hardware experiment →](https://github.com/rafael12g/noxforge/issues/2)** A clear lead, a tie and a slowdown all help. Include your backend and GPU offload if known. Review the table before posting. Keep your raw files private.
 
-Have an older laptop, integrated graphics or a workstation? Run the same workload on two thread counts. Record your hardware and share a [reviewed report](BENCHMARKS.md). A slowdown is useful evidence too.
+## Chat with a local model
 
-| What you get | What it means |
-| --- | --- |
-| Median tok/s | Generation throughput after one warm-up per setting |
-| Per-run seconds | Client wait including prompt processing and runtime overhead |
-| JSON export | Model digest, runtime version, basic system metadata and raw samples |
+| Running server | Find model IDs | Text + one file | Benchmark |
+|---|---|---|---|
+| Ollama | `python noxforge.py models` | Native | Thread sweep |
+| llama.cpp | `python noxforge.py models --engine llama.cpp` | Local v1 | Planned |
+| LM Studio | `python noxforge.py models --engine lmstudio` | Local v1 | Unavailable |
+| vLLM | `python noxforge.py models --engine vllm` | Local v1 | Unavailable |
 
-The fastest requested setting is reported for this run only. GPU offload and runtime defaults can affect results. No settings are applied permanently.
+```sh
+python noxforge.py chat MODEL_ID --engine llama.cpp --file README.md
+```
 
-## Roadmap
+Try asking “Which features can I use without a model?” Omit the file for a plain chat. Type `/quit` to leave. The file must be UTF-8 text up to 16 KiB. Chat history stays in client memory and is resent on each turn. The local server can log or forward requests. [Privacy and security](SECURITY.md)
 
-| Stage | Scope |
-| --- | --- |
-| Available now | Four server presets, offline model atlas, text attachments and Ollama thread sweeps |
-| Next | Real engine validation, llama-bench import, first-token latency and memory reporting |
-| Desktop | Portable SSD library, model picker, streaming chat, PDF and image support |
-| Community | Opt-in hardware profiles, reproducible comparisons, offline documentation search |
-| Research | Model routing and multi-machine workloads |
+These are four connection profiles across two API formats. CI exercises simulated responses. [Check real-world validation status and troubleshoot](SUPPORT.md).
 
-[Full milestones and acceptance criteria](ROADMAP.md)
+## Where this is going
 
-Priorities follow reproducible user reports. All planned features are intended to be free. Models and third-party runtimes retain their own licenses.
+| Horizon | What you will be able to do |
+|---|---|
+| **Now** | Chat, search the [30-category atlas](MODELS.md), measure Ollama and compare two sweeps |
+| **Next** | Reproduce results on real engines, import llama-bench measurements and distinguish prompt speed from generation |
+| **Then** | Compare CPU/GPU configurations, choose a profile in a desktop chat and inspect PDFs and screenshots |
+| **Long term** | Carry models and searchable references on an SSD, exchange opt-in hardware profiles and route tasks to specialist tools |
 
-## Trust and participation
+[Milestones and acceptance tests](ROADMAP.md) · [Design decisions](DESIGN.md) · [Change log](CHANGELOG.md)
 
-NoxForge contacts only the loopback API. Your runtime receives the conversation and file contents. Review its network and logging settings before handling private data. [Security policy](SECURITY.md) · [Contribution guide](CONTRIBUTING.md) · [Open issues](https://github.com/rafael12g/noxforge/issues)
+## Help build the evidence
 
-Run `python -m unittest -v` without a model. Tests use synthetic responses and provide no hardware performance claims.
+- **No GPU?** Try the demo and tell us where the [first run](SUPPORT.md) was confusing.
+- **Have a laptop?** [Submit a hardware report](https://github.com/rafael12g/noxforge/issues/new?template=hardware.md). Unusual or older hardware is welcome.
+- **Write Python?** Run `python -m unittest -v` and pick a [starter issue](https://github.com/rafael12g/noxforge/labels/good%20first%20issue). English and French welcome.
+
+[Contribution guide](CONTRIBUTING.md) · [Community guidelines](CODE_OF_CONDUCT.md) · [Support](SUPPORT.md) · [Apache 2.0](LICENSE)
+
+NoxForge distributes code and synthetic examples. Models, engines and datasets have their own licenses.

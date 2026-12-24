@@ -1,18 +1,49 @@
-# Protocol 1 • thread sweep
+# Protocol 1 · Does the lead survive a reverse pass?
 
-1. Plug in your machine. Close other inference clients. Keep the same power mode, drivers, cooling and GPU offload across trials.
-2. Run `python noxforge.py bench MODEL --threads 2 4 8 --runs 5 --out run.json`. Use a fresh filename. Choose counts appropriate for your CPU.
-3. Repeat with the order reversed and a second filename to check thermal drift. Keep both runs.
-4. Compare only matching model digests, runtime versions and protocol settings. Note any throttling or background work. Similar medians with overlapping samples are inconclusive.
+[Quick start](README.md) · [Guide en français](README.fr.md) · [Hardware report](https://github.com/rafael12g/noxforge/issues/new?template=hardware.md)
 
-The workload asks for a list of network protocols. Each request starts a new conversation with a 2048-token context, seed 42, temperature 0 and a 128-token generation cap. The runtime can cache prompts or stop early. One warm-up is excluded per profile. Each rate equals generated tokens × 1,000,000,000 / evaluation nanoseconds. Median rates exclude prompt time. Wall time includes it. This protocol measures neither accuracy nor time to first token.
+## Run a paired experiment
 
-Thread counts are requests. The backend may ignore them, especially on GPU. Record CPU, RAM, GPU, VRAM, quantization, backend and observed offload manually. Mark unknown details explicitly.
+1. Pick one installed Ollama text model. Record the exact tag, artifact digest and quantization privately. Choose counts appropriate to your CPU.
+2. Keep the same host, power profile, driver, runtime, cooling, backend and GPU offload. Close other inference clients. Note background work, throttling or a change of power source.
+3. Run the two commands below in sequence with fresh filenames. Replace MODEL_ID. With five measured samples and three settings, this makes **36 requests** including six warm-ups.
+4. Compare the files locally. Review the printed table, then share it with enough context to reproduce the experiment. Keep raw reports private.
 
-Inspect JSON before sharing. It includes a model name and digest, OS family, architecture and logical CPU count. Remove private identifiers. Open a hardware report with the two median tables and note any redactions. Never upload weights, personal logs or conversations.
+```sh
+python noxforge.py bench MODEL_ID --threads 2 4 8 --runs 5 --out forward.json
+python noxforge.py bench MODEL_ID --threads 8 4 2 --runs 5 --out reverse.json
+python noxforge.py compare forward.json reverse.json
+```
 
-Run `python noxforge.py summary run.json` to print a Markdown table without starting Ollama. It shows only the requested threads, sample count and recorded median tok/s, in sweep order. Missing measurements appear as `n/a`. The command does not change the JSON file.
+For a single file, `python noxforge.py summary forward.json` prints the recorded median, thread and sample counts. It tolerates missing measurements. Use `compare` for the stricter checks.
 
-## Scope
+## Read the table
 
-Only the native Ollama profile implements Protocol 1. The v1 chat API does not expose equivalent thread controls or generation counters here. Do not mix wall-time estimates with native evaluation rates. See [hardware targets](SUPPORT.md) and [upcoming measurements](ROADMAP.md).
+| Column | Meaning |
+|---|---|
+| Threads | Requested value of num_thread. The runtime may ignore it, especially with GPU offload. |
+| Forward / Reverse | Median of individual generation rates for that setting in each pass |
+| Change | 100 × (reverse / forward − 1). Negative means slower on the second pass at that same setting. |
+
+The result is a conservative screening rule. In each pass the highest-median profile must have **every** measured rate above **every** rival rate. The same profile must lead both passes. A touch, overlap or reversal yields an inconclusive result. No statistical confidence level is implied. Reversing the order can reveal sensitivity to conditions but cannot isolate temperature, caching or other causes.
+
+For example, the [synthetic forward sweep](examples/forward.json) and [reverse sweep](examples/reverse.json) both favor four threads. Run `python noxforge.py demo` to reproduce the README. Never submit these files as hardware evidence.
+
+## What gets measured
+
+One warm-up per requested thread count is excluded. Each request starts a new conversation asking for 50 common network protocols. The prompt, seed 42, temperature 0, context 2048 and generation cap 128 are fixed in the CLI. The runtime may reuse prompt cache or stop early. Generation speed is generated tokens × 1,000,000,000 / evaluation nanoseconds. Wall time includes prompt processing and request overhead. This protocol measures neither accuracy nor time to first token.
+
+Only the native Ollama profile currently exposes the required counters here. A chat API returning text alone cannot supply equivalent measurements.
+
+## What gets checked
+
+- Both inputs must have protocol 1, equal digest, runtime, prompt, options, OS family, architecture and logical CPU count.
+- Use at least two distinct thread counts in exactly opposite orders. Keep the same number of measured samples everywhere, at least three. Use five or more for a community submission.
+- Speeds and medians are recomputed from positive integer token and duration counters. Inconsistent values stop comparison before a table is printed.
+- Same metadata cannot establish the same physical host, cooling, power mode, quantization provenance, actual offload or driver. Confirm these yourself. The tool does not verify report authenticity.
+
+## Publish only what you choose
+
+Raw reports contain model identifiers, a digest, runtime and platform details, the benchmark prompt, options and samples. The comparison prints aggregate measurements and a verdict only. Do not post private names, machine serials, logs, weights or conversations. Mark unknown settings as unknown. Compare different quantizations or models in separate experiments.
+
+[Hardware targets](SUPPORT.md) · [What comes next](ROADMAP.md)

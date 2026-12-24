@@ -1,48 +1,67 @@
-![NoxForge](banner.svg)
- 
-**[Feuille de route détaillée](ROADMAP.md#français) · [Catalogue des IA](MODELS.md) · [Moteurs et dépannage](SUPPORT.md) · [Participer](CONTRIBUTING.md)**
+![NoxForge — Quels réglages fonctionnent sur ton ordinateur ?](banner.svg)
 
-| Étape | Ce que tu pourras faire |
-|---|---|
-| **Disponible** | Chat texte avec quatre profils de serveur, catalogue hors ligne et benchmark Ollama |
-| **En priorité** | Valider les moteurs sur de vraies machines, intégrer llama-bench et comparer CPU/GPU |
-| **Ensuite** | Interface graphique, images, PDF, bibliothèque SSD et recherche avec sources |
-| **Plus tard** | Profils communautaires, audio, vidéo, 3D et routage automatique |
+<p align="center"><b><a href="README.md">English</a> · <a href="ROADMAP.md#français">Feuille de route</a> · <a href="MODELS.md">Catalogue</a> · <a href="SUPPORT.md">Compatibilité</a> · <a href="CONTRIBUTING.md">Contribuer</a></b></p>
 
+# Ton IA répond-elle plus vite avec quatre ou huit threads ?
 
+NoxForge te permet de tester plusieurs réglages sur ton PC et de vérifier si le même réglage reste en tête quand tu inverses l’ordre des essais. Tu peux aussi discuter avec un modèle local et lui joindre un fichier texte.
 
-[English](README.md) · [Protocole](BENCHMARKS.md) · [Contribuer](CONTRIBUTING.md)
+**Version préliminaire en terminal** · Gratuit · Sans compte · Sans envoi automatique de résultats
 
-# Quels réglages conviennent à ton PC ?
+## Essayer sans IA ni GPU
 
-NoxForge permet de discuter avec une IA locale, de lui joindre un fichier texte et de comparer plusieurs nombres de threads CPU. Cette première version gratuite fonctionne dans le terminal avec Python 3.10 ou plus récent et un serveur local. Les exemples ci-dessous utilisent Ollama. Les trois profils v1 partagent le même adaptateur. Le benchmark fonctionne uniquement avec Ollama.
+Installe Git et Python 3.10 ou plus récent. Sous Windows, ouvre PowerShell et lance les commandes suivantes. Sous Linux ou macOS, remplace `py` par `python3`.
 
-## Démarrage sous Windows
 ```powershell
 git clone https://github.com/rafael12g/noxforge.git
 cd noxforge
-py noxforge.py catalog vision
-py noxforge.py models
+py noxforge.py demo
 ```
 
-Remplace le modèle par un nom exact de la liste. Tape `/quit` pour sortir du chat.
+**Exemple fictif** · Trois mesures par réglage et par passage. Les vitesses sont des médianes en tokens générés par seconde.
+
+| Threads demandés | Aller | Retour | Variation |
+|---:|---:|---:|---:|
+| 2 | 10,00 | 9,00 | −10,0 % |
+| 4 | 16,00 | 15,00 | −6,2 % |
+| 8 | 13,00 | 12,00 | −7,7 % |
+
+Ici, tous les réglages ralentissent au retour. Quatre threads restent devant. Si le premier change ou si ses mesures touchent ou recouvrent celles d’un concurrent sur un passage, le résultat est **indécis**. Ce test ne permet pas à lui seul d’identifier la cause du ralentissement.
+
+## Mesurer ton propre PC
+
+Lance Ollama avec un modèle texte installé. Repère son nom exact avec `py noxforge.py models`, puis remplace `MODEL_ID`. Adapte les nombres de threads au processeur. Garde le même mode d’alimentation, le même modèle et la même répartition CPU/GPU.
 
 ```powershell
-py noxforge.py chat qwen2.5:3b --file README.fr.md
-py noxforge.py bench qwen2.5:3b --threads 2 4 6 8 --runs 3 --out run.json
+py noxforge.py bench MODEL_ID --threads 2 4 8 --runs 5 --out aller.json
+py noxforge.py bench MODEL_ID --threads 8 4 2 --runs 5 --out retour.json
+py noxforge.py compare aller.json retour.json
 ```
 
-Le fichier UTF-8 facultatif est limité à 16 Kio. Le moteur reçoit son contenu et les messages. Vérifie sa configuration avant tout usage confidentiel.
+Un seul fichier suffit pour obtenir un tableau avec `py noxforge.py summary aller.json`. Les fichiers existants sont protégés contre l’écrasement. Utilise de nouveaux noms pour répéter les tests. Le serveur peut ignorer le nombre de threads demandé. NoxForge ne modifie aucun réglage permanent.
 
-Chaque réglage a un essai de chauffe puis trois mesures. Le classement repose sur la médiane des tokens générés par seconde. Le programme ne modifie aucun réglage permanent. Relis le JSON avant de le partager volontairement.
+**[Participe au premier essai communautaire](https://github.com/rafael12g/noxforge/issues/2)** en publiant le tableau relu et les paramètres utiles. Un résultat indécis nous intéresse aussi. Garde les rapports JSON bruts sur ta machine.
 
-## Autres moteurs
+## Discuter et joindre un document
 
 ```powershell
 py noxforge.py models --engine llama.cpp
 py noxforge.py chat MODEL_ID --engine llama.cpp --file README.fr.md
 ```
 
-Remplace MODEL_ID par un identifiant affiché. Pour LM Studio utilise lmstudio et pour vLLM utilise vllm. [Voir les ports et les limites](SUPPORT.md). Le catalogue liste les pistes du projet, indépendamment des modèles installés.
+Remplace `llama.cpp` par `lmstudio`, `vllm` ou `ollama` selon le serveur déjà lancé. Seul Ollama dispose du benchmark. Les tests automatiques utilisent des serveurs simulés. [Ports, prérequis et dépannage](SUPPORT.md)
 
-[Lire les critères de chaque version](ROADMAP.md#français) · [Proposer un test](https://github.com/rafael12g/noxforge/issues/new/choose)
+Tu peux retirer `--file README.fr.md` pour discuter sans pièce jointe. Tape `/quit` pour quitter. Limite actuelle de 16 Kio en texte UTF-8. Le serveur reçoit le document puis l’historique à chaque tour. Vérifie sa politique réseau et ses journaux avant tout usage confidentiel.
+
+## Ce qui arrive ensuite
+
+| Priorité | Objectif |
+|---|---|
+| Aujourd’hui | Chat, comparaison de mesures et catalogue consultable avec `py noxforge.py catalog vision` |
+| Prochaine étape | Vérifier les quatre profils sur de vraies machines et importer les mesures de llama-bench |
+| Ensuite | Optimiser les réglages CPU/GPU, ajouter une interface graphique, les PDF et les images |
+| À terme | Bibliothèque sur SSD, recherche documentaire hors ligne, profils communautaires et outils multimédias |
+
+Le [catalogue](MODELS.md) répertorie les pistes dans 30 catégories. La commande `models` affiche les identifiants disponibles sur le serveur. Aucune IA n’est livrée dans le dépôt.
+
+[Feuille de route et critères de validation](ROADMAP.md#français) · [Protocole](BENCHMARKS.md) · [Contributions en français acceptées](CONTRIBUTING.md) · [Sécurité](SECURITY.md) · [Licence Apache 2.0](LICENSE)

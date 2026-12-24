@@ -1,0 +1,90 @@
+{
+  "protocol": 1,
+  "model": "synthetic",
+  "digest": "synthetic-only",
+  "runtime": "fixture",
+  "os": "demo",
+  "arch": "demo",
+  "logical_cpus": 8,
+  "options": {
+    "num_ctx": 2048,
+    "num_predict": 128,
+    "seed": 42,
+    "temperature": 0
+  },
+  "prompt": "List 50 common network protocols and briefly explain each one.",
+  "profiles": [
+    {
+      "threads": 2,
+      "median_tps": 10,
+      "samples": [
+        {
+          "tokens": 36,
+          "eval_ns": 4000000000,
+          "seconds": 4.2,
+          "tps": 9
+        },
+        {
+          "tokens": 40,
+          "eval_ns": 4000000000,
+          "seconds": 4.2,
+          "tps": 10
+        },
+        {
+          "tokens": 44,
+          "eval_ns": 4000000000,
+          "seconds": 4.2,
+          "tps": 11
+        }
+      ]
+    },
+    {
+      "threads": 4,
+      "median_tps": 16,
+      "samples": [
+        {
+          "tokens": 60,
+          "eval_ns": 4000000000,
+          "seconds": 4.2,
+          "tps": 15
+        },
+        {
+          "tokens": 64,
+          "eval_ns": 4000000000,
+          "seconds": 4.2,
+          "tps": 16
+        },
+        {
+          "tokens": 68,
+          "eval_ns": 4000000000,
+          "seconds": 4.2,
+          "tps": 17
+        }
+      ]
+    },
+    {
+      "threads": 8,
+      "median_tps": 13,
+      "samples": [
+        {
+          "tokens": 48,
+          "eval_ns": 4000000000,
+          "seconds": 4.2,
+          "tps": 12
+        },
+        {
+          "tokens": 52,
+          "eval_ns": 4000000000,
+          "seconds": 4.2,
+          "tps": 13
+        },
+        {
+          "tokens": 56,
+          "eval_ns": 4000000000,
+          "seconds": 4.2,
+          "tps": 14
+        }
+      ]
+    }
+  ]
+}

@@ -2,6 +2,7 @@
 import argparse
 import http.client
 import json
+import math
 import os
 import platform
 import statistics
@@ -139,11 +140,97 @@ def bench(name, threads, runs):
     return report
 
 
-def summary(path):
+def _number(value):
+    return type(value) in (float, int) and 0 < value <= sys.float_info.max
+
+
+def _sweep(report):
+    """Validate a full Protocol 1 sweep and reconstruct speeds from counters."""
+    if (not isinstance(report, dict) or type(report.get("protocol")) is not int
+            or report["protocol"] != 1):
+        raise ValueError("Both inputs must be Protocol 1 reports.")
+    required = ("digest", "runtime", "prompt", "os", "arch")
+    if any(not isinstance(report.get(k), str) or not report[k].strip() for k in required):
+        raise ValueError("Missing model, runtime, prompt or system metadata.")
+    options = report.get("options")
+    if (not isinstance(options, dict) or not all(
+            type(options.get(k)) is int for k in ("num_ctx", "num_predict", "seed"))
+            or options["num_ctx"] < 1 or options["num_predict"] < 1
+            or type(options.get("temperature")) not in (int, float)
+            or not 0 <= options["temperature"] <= sys.float_info.max
+            or type(report.get("logical_cpus")) is not int or report["logical_cpus"] < 1):
+        raise ValueError("Incomplete benchmark settings or CPU count.")
+    rows = report.get("profiles")
+    if not isinstance(rows, list) or len(rows) < 2:
+        raise ValueError("Compare at least two thread counts.")
+    rates = {}
+    for row in rows:
+        if not isinstance(row, dict):
+            raise ValueError("Invalid benchmark profile.")
+        n = row.get("threads")
+        samples = row.get("samples")
+        if type(n) is not int or n < 1 or n in rates:
+            raise ValueError("Thread counts must be distinct positive integers.")
+        if not isinstance(samples, list) or len(samples) < 3:
+            raise ValueError("Use at least three measured samples per setting.")
+        rates[n] = []
+        for sample in samples:
+            if not isinstance(sample, dict):
+                raise ValueError("Invalid sample.")
+            tokens, ns = sample.get("tokens"), sample.get("eval_ns")
+            if not all(type(v) is int and 0 < v < 2**63 for v in (tokens, ns)):
+                raise ValueError("Missing or invalid generation counters.")
+            rate = tokens * 1e9 / ns
+            if not _number(sample.get("tps")) or not math.isclose(rate, sample["tps"]):
+                raise ValueError("Sample speed disagrees with raw counters.")
+            rates[n].append(rate)
+        if not _number(row.get("median_tps")) or not math.isclose(
+                statistics.median(rates[n]), row["median_tps"]):
+            raise ValueError("Reported median disagrees with samples.")
+    return rates
+
+
+def compare(first, second):
+    """Print a metadata-free Markdown comparison after validating both inputs."""
+    a, b = _sweep(first), _sweep(second)
+    for field in ("digest", "runtime", "prompt", "options", "os", "arch", "logical_cpus"):
+        if first[field] != second[field]:
+            raise ValueError(f"Different {field} values. Repeat under matching conditions.")
+    if list(a) != list(reversed(b)):
+        raise ValueError("Repeat the same thread counts in reverse order.")
+    sizes = {len(values) for sweep in (a, b) for values in sweep.values()}
+    if len(sizes) != 1:
+        raise ValueError("Use the same sample count for every profile.")
+    print(f"Protocol 1 | {sizes.pop()} samples per setting per pass | median tok/s")
+    print()
+    print("| Threads | Forward | Reverse | Change |")
+    print("| ---: | ---: | ---: | ---: |")
+    for n in a:
+        x, y = statistics.median(a[n]), statistics.median(b[n])
+        print(f"| {n} | {x:.2f} | {y:.2f} | {(y / x - 1) * 100:+.1f}% |")
+    print()
+    leaders = []
+    for sweep in (a, b):
+        best = max(sweep, key=lambda n: statistics.median(sweep[n]))
+        if any(min(sweep[best]) <= max(sweep[n]) for n in sweep if n != best):
+            print("Inconclusive: sample ranges touch or overlap at the top.")
+            return
+        leaders.append(best)
+    if leaders[0] != leaders[1]:
+        print("Inconclusive: the lead changed when the order was reversed.")
+    else:
+        print(f"Clear lead in both passes: {leaders[0]} requested threads.")
+
+
+def read_report(path):
     try:
-        report = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError) as exc:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError, RecursionError) as exc:
         raise ValueError("Cannot read the benchmark JSON.") from exc
+
+
+def summary(path):
+    report = read_report(path)
     profiles = report.get("profiles") if isinstance(report, dict) else None
     if (not isinstance(profiles, list) or not profiles
             or type(report.get("protocol")) is not int or report["protocol"] != 1
@@ -168,22 +255,32 @@ def summary(path):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="cmd", required=True)
-    sub.add_parser("catalog").add_argument("query", nargs="?", default="")
-    listing = sub.add_parser("models")
-    c = sub.add_parser("chat")
+    sub.add_parser("catalog", help="Search the planning catalog offline").add_argument("query", nargs="?", default="")
+    listing = sub.add_parser("models", help="List IDs from a local server")
+    c = sub.add_parser("chat", help="Chat with an optional UTF-8 file")
     c.add_argument("model")
     c.add_argument("--file", type=Path)
     for command in (listing, c):
         command.add_argument("--engine", choices=["ollama", *SERVERS], default="ollama")
         command.add_argument("--port", type=int, help="Override the local v1 server port")
-    b = sub.add_parser("bench")
+    b = sub.add_parser("bench", help="Sweep requested threads on Ollama")
     b.add_argument("model")
     b.add_argument("--threads", nargs="+", type=int, default=[2, 4])
     b.add_argument("--runs", type=int, default=3)
     b.add_argument("--out", type=Path)
     s = sub.add_parser("summary", help="Print a Protocol 1 report as Markdown offline")
     s.add_argument("report", type=Path)
+    pair = sub.add_parser("compare", help="Check forward and reverse Protocol 1 sweeps")
+    pair.add_argument("forward", type=Path)
+    pair.add_argument("reverse", type=Path)
+    sub.add_parser("demo", help="Try a synthetic comparison without a server")
     args = parser.parse_args()
+    if args.cmd == "demo":
+        folder = Path(__file__).resolve().parent / "examples"
+        print("Synthetic example only. No hardware was measured.\n")
+        return compare(read_report(folder / "forward.json"), read_report(folder / "reverse.json"))
+    if args.cmd == "compare":
+        return compare(read_report(args.forward), read_report(args.reverse))
     if args.cmd == "summary":
         return summary(args.report)
     if args.cmd == "catalog":

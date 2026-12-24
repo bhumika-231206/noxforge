@@ -1,0 +1,18 @@
+# Change log
+
+Changes on main are previews until a tag and release notes are published. [Roadmap](ROADMAP.md)
+
+## Unreleased · Two-pass comparison
+
+- Try `python noxforge.py demo` with bundled synthetic data. No model or server required.
+- Compare matching Protocol 1 reports in reverse thread order. Validate counters, report changes and flag inconclusive runs.
+- Read a single report with `summary`, contributed by [@zakehowell](https://github.com/zakehowell) in [#3](https://github.com/rafael12g/noxforge/pull/3).
+- New English and French onboarding, a reproducibility guide and a design map.
+
+Existing Protocol 1 exports still work with summary. Comparison requires two complete sweeps with the same settings, at least two profiles and at least three measured samples per profile. No report format migration is required.
+
+## Initial CLI preview
+
+- Ollama chat, optional UTF-8 attachment, thread sweeps and JSON export.
+- Local v1 connection profiles for llama.cpp, LM Studio and vLLM.
+- Searchable model planning catalog and cross-platform tests using simulated servers.
