@@ -38,7 +38,7 @@ py noxforge.py bench MODEL_ID --threads 8 4 2 --runs 5 --out retour.json
 py noxforge.py compare aller.json retour.json
 ```
 
-Un seul fichier suffit pour obtenir un tableau avec `py noxforge.py summary aller.json`. Les fichiers existants sont protégés contre l’écrasement. Utilise de nouveaux noms pour répéter les tests. Le serveur peut ignorer le nombre de threads demandé. NoxForge ne modifie aucun réglage permanent.
+Un seul fichier suffit pour obtenir un tableau avec `py noxforge.py summary aller.json`. Ajoute `--ranges` pour afficher les débits de génération minimal et maximal enregistrés. Les fichiers existants sont protégés contre l’écrasement. Utilise de nouveaux noms pour répéter les tests. Le serveur peut ignorer le nombre de threads demandé. NoxForge ne modifie aucun réglage permanent.
 
 **[Participe au premier essai communautaire](https://github.com/rafael12g/noxforge/issues/2)** en publiant le tableau relu et les paramètres utiles. Un résultat indécis nous intéresse aussi. Garde les rapports JSON bruts sur ta machine.
 
