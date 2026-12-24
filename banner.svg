@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 264" width="1100" height="264">
+<defs>
+<pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#404258"/></pattern>
+<linearGradient id="arc"><stop stop-color="#8f82ff"/><stop offset="1" stop-color="#9dffe2"/></linearGradient>
+</defs>
+<rect width="1100" height="264" rx="19" fill="#10111d"/>
+<rect width="1100" height="264" rx="19" fill="url(#grid)"/>
+<g font-family="monospace" fill="#adffe4" font-size="16" letter-spacing="3">
+<text x="54" y="52">LOCAL AI  /  COMMUNITY LAB</text>
+<text x="54" y="156" font-family="Arial,sans-serif" font-weight="bold" font-size="96" letter-spacing="-5" fill="#f3f5ff">NoxForge</text>
+<text x="58" y="213" fill="#ccd0ee" font-size="23" letter-spacing="0">Which settings work on your machine?</text></g>
+<g stroke="url(#arc)" fill="none" stroke-width="2" transform="translate(864 132) rotate(-23)">
+<ellipse rx="186" ry="55" transform="rotate(0)"/>
+<ellipse rx="180" ry="57" transform="rotate(4)"/>
+<ellipse rx="174" ry="59" transform="rotate(8)"/>
+<ellipse rx="168" ry="61" transform="rotate(12)"/>
+<ellipse rx="162" ry="63" transform="rotate(16)"/>
+<ellipse rx="156" ry="65" transform="rotate(20)"/>
+<ellipse rx="150" ry="67" transform="rotate(24)"/>
+<ellipse rx="144" ry="69" transform="rotate(28)"/>
+<ellipse rx="138" ry="71" transform="rotate(32)"/>
+<ellipse rx="132" ry="73" transform="rotate(36)"/>
+<ellipse rx="126" ry="75" transform="rotate(40)"/>
+<ellipse rx="120" ry="77" transform="rotate(44)"/>
+<ellipse rx="114" ry="79" transform="rotate(48)"/>
+<ellipse rx="108" ry="81" transform="rotate(52)"/>
+<ellipse rx="102" ry="83" transform="rotate(56)"/>
+<ellipse rx="96" ry="85" transform="rotate(60)"/>
+<ellipse rx="90" ry="87" transform="rotate(64)"/>
+<ellipse rx="84" ry="89" transform="rotate(68)"/>
+</g><circle cx="864" cy="132" r="13" fill="#afffe4"/></svg>
