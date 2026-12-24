@@ -1,12 +1,53 @@
+import io
 import json
 import tempfile
 import threading
 import unittest
+from contextlib import redirect_stdout
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from unittest.mock import patch
 
 import noxforge as nx
+
+
+class SummaryTests(unittest.TestCase):
+    def run_summary(self, report):
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "run.json"
+            path.write_text(json.dumps(report), encoding="utf-8")
+            with (
+                patch("sys.argv", ["noxforge.py", "summary", str(path)]),
+                patch.object(nx, "request", side_effect=AssertionError("offline only")),
+                redirect_stdout(io.StringIO()) as output,
+            ):
+                nx.main()
+            return output.getvalue()
+
+    def test_offline_summary_only_prints_measurements(self):
+        report = {
+            "protocol": 1, "model": "private", "arch": "host", "digest": "hidden",
+            "profiles": [
+                {"threads": 8, "samples": [{"tps": 4}, {"tps": 5}], "median_tps": 4.5},
+                {"threads": 2, "samples": []},
+                {"threads": "host | name", "median_tps": "private", "samples": None},
+                {"threads": 1, "median_tps": 10**320},
+            ],
+        }
+        self.assertEqual(self.run_summary(report), (
+            "| Threads | Samples | Median tok/s |\n"
+            "| ---: | ---: | ---: |\n"
+            "| 8 | 2 | 4.50 |\n"
+            "| 2 | 0 | n/a |\n"
+            "| n/a | n/a | n/a |\n"
+            "| 1 | n/a | n/a |\n"
+        ))
+
+    def test_invalid_report(self):
+        for report in [None, {"protocol": 1}, {"protocol": 2, "profiles": [{}]},
+                       {"protocol": 1, "profiles": [None]}]:
+            with self.subTest(report=report), self.assertRaisesRegex(ValueError, "Protocol 1"):
+                self.run_summary(report)
 
 
 class Runtime(BaseHTTPRequestHandler):

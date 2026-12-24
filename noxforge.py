@@ -5,6 +5,7 @@ import json
 import os
 import platform
 import statistics
+import sys
 import time
 from pathlib import Path
 
@@ -138,6 +139,32 @@ def bench(name, threads, runs):
     return report
 
 
+def summary(path):
+    try:
+        report = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise ValueError("Cannot read the benchmark JSON.") from exc
+    profiles = report.get("profiles") if isinstance(report, dict) else None
+    if (not isinstance(profiles, list) or not profiles
+            or type(report.get("protocol")) is not int or report["protocol"] != 1
+            or not all(isinstance(p, dict) for p in profiles)):
+        raise ValueError("Expected a Protocol 1 report with benchmark profiles.")
+
+    print("| Threads | Samples | Median tok/s |")
+    print("| ---: | ---: | ---: |")
+    for profile in profiles:
+        threads = profile.get("threads")
+        samples = profile.get("samples")
+        median = profile.get("median_tps")
+        count = len(samples) if isinstance(samples, list) else "n/a"
+        if type(threads) is not int or threads < 1:
+            threads = "n/a"
+        rate = "n/a"
+        if type(median) in (int, float) and 0 <= median <= sys.float_info.max:
+            rate = f"{median:.2f}"
+        print(f"| {threads} | {count} | {rate} |")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -154,7 +181,11 @@ def main():
     b.add_argument("--threads", nargs="+", type=int, default=[2, 4])
     b.add_argument("--runs", type=int, default=3)
     b.add_argument("--out", type=Path)
+    s = sub.add_parser("summary", help="Print a Protocol 1 report as Markdown offline")
+    s.add_argument("report", type=Path)
     args = parser.parse_args()
+    if args.cmd == "summary":
+        return summary(args.report)
     if args.cmd == "catalog":
         return catalog(args.query)
     if args.cmd in ("models", "chat"):

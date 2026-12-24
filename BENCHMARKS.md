@@ -11,6 +11,8 @@ Thread counts are requests. The backend may ignore them, especially on GPU. Reco
 
 Inspect JSON before sharing. It includes a model name and digest, OS family, architecture and logical CPU count. Remove private identifiers. Open a hardware report with the two median tables and note any redactions. Never upload weights, personal logs or conversations.
 
+Run `python noxforge.py summary run.json` to print a Markdown table without starting Ollama. It shows only the requested threads, sample count and recorded median tok/s, in sweep order. Missing measurements appear as `n/a`. The command does not change the JSON file.
+
 ## Scope
 
 Only the native Ollama profile implements Protocol 1. The v1 chat API does not expose equivalent thread controls or generation counters here. Do not mix wall-time estimates with native evaluation rates. See [hardware targets](SUPPORT.md) and [upcoming measurements](ROADMAP.md).
